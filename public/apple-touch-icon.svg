@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" fill="none">
+  <defs>
+    <linearGradient id="bgGradient180" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#6366F1;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#4F46E5;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  <rect width="180" height="180" rx="40" fill="url(#bgGradient180)"/>
+  <!-- Main chat bubble -->
+  <g transform="translate(33.75, 33.75)">
+    <path d="M112.5 28.125C84.375 28.125 42.1875 49.2188 42.1875 70.3125c0 10.5469 5.2734 21.0938 15.8203 31.6406l-10.5469 31.6407 31.6406-10.5469c10.5469 10.5469 21.0938 15.8203 31.6406 15.8203 28.125 0 70.3125-21.0938 70.3125-42.1875S140.625 28.125 112.5 28.125z" fill="#FFFFFF" opacity="0.98"/>
+    <!-- Message lines -->
+    <rect x="49.2188" y="63.2813" width="70.3125" height="6.3281" rx="3.1641" fill="#6366F1" opacity="0.7"/>
+    <rect x="49.2188" y="77.3438" width="49.2188" height="6.3281" rx="3.1641" fill="#6366F1" opacity="0.5"/>
+    <rect x="49.2188" y="91.4063" width="63.2813" height="6.3281" rx="3.1641" fill="#6366F1" opacity="0.3"/>
+  </g>
+  <!-- Multi-purpose indicator (plus badge) -->
+  <circle cx="140.625" cy="39.375" r="19.6875" fill="#FFFFFF" opacity="0.98"/>
+  <circle cx="140.625" cy="39.375" r="16.875" fill="#6366F1"/>
+  <rect x="135" y="33.75" width="11.25" height="11.25" rx="1.4063" fill="#FFFFFF"/>
+  <rect x="135" y="33.75" width="11.25" height="11.25" rx="1.4063" fill="#FFFFFF" transform="rotate(90 140.625 39.375)"/>
+</svg>
