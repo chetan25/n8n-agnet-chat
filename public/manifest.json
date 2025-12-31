@@ -1,7 +1,7 @@
 {
-  "name": "Multi-Purpose Chat App",
-  "short_name": "Chat App",
-  "description": "Progressive Web App for multi-purpose chat and N8N workflow integration",
+  "name": "Illuresight",
+  "short_name": "Illuresight",
+  "description": "AI-powered assistant for general questions with illustrations, news searches, and deep stock analysis",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#8B5CF6",

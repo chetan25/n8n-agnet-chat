@@ -180,7 +180,7 @@ export const LoginForm = () => {
             isDark ? "text-foreground" : "text-foreground/70"
           }`}
         >
-          Made with <span className="text-red-500">❤️</span> 2024
+          Made with <span className="text-red-500">❤️</span> 2026
         </p>
       </div>
     </div>

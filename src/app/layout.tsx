@@ -3,9 +3,9 @@ import "./globals.css";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 
 export const metadata: Metadata = {
-  title: "Multi-Purpose Chat App",
+  title: "Illuresight",
   description:
-    "Progressive Web App for multi-purpose chat and N8N workflow integration",
+    "AI-powered assistant for general questions with illustrations, news searches, and deep stock analysis",
   manifest: "/manifest.json",
   themeColor: "#6D28D9",
   viewport: {
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Chat App",
+    title: "Illuresight",
   },
   icons: {
     icon: [

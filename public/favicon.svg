@@ -5,14 +5,31 @@
       <stop offset="100%" style="stop-color:#4F46E5;stop-opacity:1" />
     </linearGradient>
   </defs>
+  <!-- Background -->
   <rect width="32" height="32" rx="8" fill="url(#bgGradient32)"/>
-  <!-- Chat bubble -->
-  <path d="M16 4C8 4 2 8 2 12c0 2 1 4 3 6l-2 6 6-2c2 2 4 3 6 3 8 0 14-4 14-8S24 4 16 4z" fill="#FFFFFF" opacity="0.98"/>
-  <!-- Message line -->
-  <rect x="5" y="10" width="12" height="1" rx="0.5" fill="#6366F1" opacity="0.7"/>
-  <!-- Plus indicator -->
-  <circle cx="25" cy="5" r="3" fill="#FFFFFF" opacity="0.98"/>
-  <circle cx="25" cy="5" r="2.5" fill="#6366F1"/>
-  <rect x="24" y="4" width="2" height="2" rx="0.25" fill="#FFFFFF"/>
-  <rect x="24" y="4" width="2" height="2" rx="0.25" fill="#FFFFFF" transform="rotate(90 25 5)"/>
+  
+  <!-- Simplified Eye Icon -->
+  <g transform="translate(16, 16)">
+    <!-- Eye shape -->
+    <ellipse cx="0" cy="0.875" rx="8.125" ry="5.3125" fill="#FFFFFF" opacity="0.95"/>
+    <!-- Iris -->
+    <circle cx="0" cy="0.875" r="4.0625" fill="#6366F1"/>
+    <!-- Pupil -->
+    <circle cx="0" cy="0.875" r="2" fill="#1F2937"/>
+    <!-- Highlight -->
+    <ellipse cx="-0.75" cy="-0.125" rx="1.125" ry="1.375" fill="#FFFFFF" opacity="0.85"/>
+    
+    <!-- Small magnifying glass -->
+    <g transform="translate(2.1875, -2.1875) rotate(15)">
+      <circle cx="0" cy="0" r="2.8125" fill="none" stroke="#FFFFFF" stroke-width="0.4375" opacity="0.95"/>
+      <rect x="1.96875" y="1.96875" width="0.4375" height="3.8125" rx="0.21875" fill="#FFFFFF" opacity="0.95" transform="rotate(50 2.1875 2.1875)"/>
+    </g>
+    
+    <!-- Small sparkle -->
+    <g transform="translate(0, -7.8125)" opacity="0.7">
+      <circle r="0.5625" fill="#FFFFFF"/>
+      <rect x="-0.1875" y="-0.9375" width="0.375" height="1.875" rx="0.1875" fill="#FFFFFF"/>
+      <rect x="-0.1875" y="-0.9375" width="0.375" height="1.875" rx="0.1875" fill="#FFFFFF" transform="rotate(45)"/>
+    </g>
+  </g>
 </svg>

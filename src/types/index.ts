@@ -19,9 +19,10 @@ export interface AuthResponse {
 // Chat types
 export interface Message {
   id: string;
-  role: 'user' | 'assistant';
+  role: "user" | "assistant";
   content: string;
   timestamp: Date;
+  imageUrl?: string; // Optional image URL for assistant messages
 }
 
 export interface ChatState {
@@ -39,4 +40,3 @@ export interface ChatResponse {
   message: string;
   done?: boolean;
 }
-

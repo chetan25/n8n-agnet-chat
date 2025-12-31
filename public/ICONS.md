@@ -1,6 +1,6 @@
 # PWA Icons
 
-This directory contains SVG icons for the Multi-Purpose Chat App PWA.
+This directory contains SVG icons for the Illuresight PWA.
 
 ## Icon Files
 
@@ -12,11 +12,17 @@ This directory contains SVG icons for the Multi-Purpose Chat App PWA.
 
 ## Design
 
-The icons feature:
-- **Chat bubble** - Represents the chat functionality
-- **Message lines** - Indicates conversation/communication
-- **Plus badge** - Represents the multi-purpose nature of the app
-- **Indigo gradient** - Matches the app's color scheme (#6366F1 to #4F46E5)
+The Illuresight logo combines three core concepts:
+
+- **Eye (Insight)** - Represents deep insight and understanding, the core of intelligent analysis
+- **Magnifying Glass (Research)** - Symbolizes thorough research and investigation capabilities
+- **Sparkles (Illustration)** - Visual elements representing the app's ability to create illustrations and visual content
+- **Indigo gradient background** - Matches the app's color scheme (#6366F1 to #4F46E5)
+
+The logo visually communicates the app's three main capabilities:
+1. **General questions with illustrations** - Represented by the sparkles
+2. **News searches** - Represented by the magnifying glass (research)
+3. **Deep stock analysis** - Represented by the eye (insight and analysis)
 
 ## Converting to PNG (Optional)
 

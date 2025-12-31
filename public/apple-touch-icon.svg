@@ -4,19 +4,60 @@
       <stop offset="0%" style="stop-color:#6366F1;stop-opacity:1" />
       <stop offset="100%" style="stop-color:#4F46E5;stop-opacity:1" />
     </linearGradient>
+    <linearGradient id="eyeGradient180" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#FFFFFF;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#F3F4F6;stop-opacity:1" />
+    </linearGradient>
   </defs>
+  <!-- Background -->
   <rect width="180" height="180" rx="40" fill="url(#bgGradient180)"/>
-  <!-- Main chat bubble -->
-  <g transform="translate(33.75, 33.75)">
-    <path d="M112.5 28.125C84.375 28.125 42.1875 49.2188 42.1875 70.3125c0 10.5469 5.2734 21.0938 15.8203 31.6406l-10.5469 31.6407 31.6406-10.5469c10.5469 10.5469 21.0938 15.8203 31.6406 15.8203 28.125 0 70.3125-21.0938 70.3125-42.1875S140.625 28.125 112.5 28.125z" fill="#FFFFFF" opacity="0.98"/>
-    <!-- Message lines -->
-    <rect x="49.2188" y="63.2813" width="70.3125" height="6.3281" rx="3.1641" fill="#6366F1" opacity="0.7"/>
-    <rect x="49.2188" y="77.3438" width="49.2188" height="6.3281" rx="3.1641" fill="#6366F1" opacity="0.5"/>
-    <rect x="49.2188" y="91.4063" width="63.2813" height="6.3281" rx="3.1641" fill="#6366F1" opacity="0.3"/>
+  
+  <!-- Main composition centered -->
+  <g transform="translate(90, 90)">
+    <!-- Stylized Eye (Insight) -->
+    <g>
+      <ellipse cx="0" cy="5.2734375" rx="45.703125" ry="29.8828125" fill="url(#eyeGradient180)" opacity="0.95"/>
+      <circle cx="0" cy="5.2734375" r="22.8515625" fill="#6366F1"/>
+      <circle cx="0" cy="5.2734375" r="19.3359375" fill="none" stroke="#4F46E5" stroke-width="0.703125" opacity="0.3"/>
+      <circle cx="0" cy="5.2734375" r="11.25" fill="#1F2937"/>
+      <ellipse cx="-4.21875" cy="0" rx="6.328125" ry="7.734375" fill="#FFFFFF" opacity="0.85"/>
+      <circle cx="-2.8125" cy="-1.7578125" r="1.40625" fill="#FFFFFF" opacity="0.6"/>
+    </g>
+    
+    <!-- Magnifying Glass (Research) -->
+    <g transform="translate(19.3359375, -12.3046875) rotate(15)">
+      <circle cx="0" cy="0" r="16.875" fill="none" stroke="#FFFFFF" stroke-width="2.4609375" opacity="0.95"/>
+      <circle cx="0" cy="0" r="14.765625" fill="none" stroke="#FFFFFF" stroke-width="0.3515625" opacity="0.3"/>
+      <rect x="11.25" y="11.25" width="2.4609375" height="22.8515625" rx="1.23046875" fill="#FFFFFF" opacity="0.95" transform="rotate(50 12.48046875 12.48046875)"/>
+      <line x1="-5.2734375" y1="0" x2="5.2734375" y2="0" stroke="#6366F1" stroke-width="0.703125" opacity="0.4"/>
+      <line x1="0" y1="-5.2734375" x2="0" y2="5.2734375" stroke="#6366F1" stroke-width="0.703125" opacity="0.4"/>
+    </g>
+    
+    <!-- Sparkles -->
+    <g opacity="0.75">
+      <g transform="translate(0, -43.9453125)">
+        <circle r="3.1640625" fill="#FFFFFF"/>
+        <rect x="-0.87890625" y="-5.2734375" width="1.7578125" height="10.546875" rx="0.87890625" fill="#FFFFFF"/>
+        <rect x="-0.87890625" y="-5.2734375" width="1.7578125" height="10.546875" rx="0.87890625" fill="#FFFFFF" transform="rotate(45)"/>
+        <rect x="-0.87890625" y="-5.2734375" width="1.7578125" height="10.546875" rx="0.87890625" fill="#FFFFFF" transform="rotate(90)"/>
+        <rect x="-0.87890625" y="-5.2734375" width="1.7578125" height="10.546875" rx="0.87890625" fill="#FFFFFF" transform="rotate(135)"/>
+      </g>
+      <g transform="translate(-33.3984375, -19.3359375)">
+        <circle r="2.4609375" fill="#FFFFFF"/>
+        <rect x="-0.703125" y="-4.21875" width="1.40625" height="8.4375" rx="0.703125" fill="#FFFFFF" transform="rotate(45)"/>
+        <rect x="-0.703125" y="-4.21875" width="1.40625" height="8.4375" rx="0.703125" fill="#FFFFFF" transform="rotate(-45)"/>
+      </g>
+      <g transform="translate(33.3984375, -19.3359375)">
+        <circle r="2.4609375" fill="#FFFFFF"/>
+        <rect x="-0.703125" y="-4.21875" width="1.40625" height="8.4375" rx="0.703125" fill="#FFFFFF" transform="rotate(45)"/>
+        <rect x="-0.703125" y="-4.21875" width="1.40625" height="8.4375" rx="0.703125" fill="#FFFFFF" transform="rotate(-45)"/>
+      </g>
+    </g>
+    
+    <!-- Subtle "I" -->
+    <g opacity="0.15">
+      <rect x="-2.109375" y="-49.21875" width="4.21875" height="98.4375" rx="2.109375" fill="#FFFFFF"/>
+      <circle cx="0" cy="-42.1875" r="2.8125" fill="#FFFFFF"/>
+    </g>
   </g>
-  <!-- Multi-purpose indicator (plus badge) -->
-  <circle cx="140.625" cy="39.375" r="19.6875" fill="#FFFFFF" opacity="0.98"/>
-  <circle cx="140.625" cy="39.375" r="16.875" fill="#6366F1"/>
-  <rect x="135" y="33.75" width="11.25" height="11.25" rx="1.4063" fill="#FFFFFF"/>
-  <rect x="135" y="33.75" width="11.25" height="11.25" rx="1.4063" fill="#FFFFFF" transform="rotate(90 140.625 39.375)"/>
 </svg>
