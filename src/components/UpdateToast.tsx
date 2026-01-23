@@ -20,19 +20,25 @@ export const UpdateToast = () => {
     workboxRef.current = workbox;
 
     const handleWaiting = () => setUpdateReady(true);
+    const handleInstalled = (event: { isUpdate?: boolean }) => {
+      if (event.isUpdate) setUpdateReady(true);
+    };
     const handleControlling = () => {
-      if (refreshingRef.current) return;
-      refreshingRef.current = true;
+      if (!refreshingRef.current) return;
       window.location.reload();
     };
 
     workbox.addEventListener("waiting", handleWaiting);
+    workbox.addEventListener("installed", handleInstalled);
     workbox.addEventListener("controlling", handleControlling);
 
     workbox
       .register()
       .then((registration) => {
         if (registration?.waiting) setUpdateReady(true);
+        workbox.update().catch(() => {
+          // Ignore update check failures.
+        });
       })
       .catch(() => {
         // Ignore registration failures (unsupported or blocked).
@@ -40,6 +46,7 @@ export const UpdateToast = () => {
 
     return () => {
       workbox.removeEventListener("waiting", handleWaiting);
+      workbox.removeEventListener("installed", handleInstalled);
       workbox.removeEventListener("controlling", handleControlling);
     };
   }, []);
@@ -77,7 +84,12 @@ export const UpdateToast = () => {
   }, [updateReady]);
 
   const handleRefresh = () => {
+    if (refreshingRef.current) return;
+    refreshingRef.current = true;
     workboxRef.current?.messageSkipWaiting();
+    window.setTimeout(() => {
+      if (refreshingRef.current) window.location.reload();
+    }, 500);
   };
 
   if (!updateReady) return null;

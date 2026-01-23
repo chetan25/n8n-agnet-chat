@@ -62,6 +62,16 @@ export const MessageBubble = ({ message }: MessageBubbleProps) => {
     setImageErrors((prev) => new Set(prev).add(index));
   };
 
+  const isEmptyAssistantPlaceholder =
+    !isUser &&
+    isLoading &&
+    !parsedContent.text &&
+    (!parsedContent.imageUrls || parsedContent.imageUrls.length === 0);
+
+  if (isEmptyAssistantPlaceholder) {
+    return null;
+  }
+
   return (
     <div
       className={`flex ${
