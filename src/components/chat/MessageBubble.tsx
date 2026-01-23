@@ -36,123 +36,31 @@ export const MessageBubble = ({ message }: MessageBubbleProps) => {
   const isLoading = useChatStore((state) => state.isLoading);
   const [parsedContent, setParsedContent] = useState<{
     text: string;
-    imageUrl?: string;
-  }>({ text: message.content });
-  const [imageError, setImageError] = useState(false);
+    imageUrls?: string[];
+  }>({ text: message.content, imageUrls: message.imageUrls });
+  const [imageErrors, setImageErrors] = useState<Set<number>>(new Set());
 
   useEffect(() => {
-    // Try to parse JSON response format: {"answer": "...", "url": "..."}
-    if (!isUser && message.content) {
-      let contentToParse = message.content.trim();
+    // Use content for text and imageUrls for images from the stream
+    if (!isUser) {
+      // Process image URLs - convert Google Drive URLs to thumbnail format
+      const processedUrls = message.imageUrls
+        ? message.imageUrls.map((url) => convertGoogleDriveUrl(url))
+        : undefined;
 
-      // Function to extract first complete JSON object from string
-      const extractFirstJSON = (str: string): string | null => {
-        let braceCount = 0;
-        let startIndex = -1;
-
-        for (let i = 0; i < str.length; i++) {
-          if (str[i] === "{") {
-            if (startIndex === -1) {
-              startIndex = i;
-            }
-            braceCount++;
-          } else if (str[i] === "}") {
-            braceCount--;
-            if (braceCount === 0 && startIndex !== -1) {
-              // Found complete JSON object
-              return str.substring(startIndex, i + 1);
-            }
-          }
-        }
-        return null;
-      };
-
-      // Find first JSON object (handles "General{...}General{...}" case)
-      const jsonStr = extractFirstJSON(contentToParse);
-
-      if (jsonStr) {
-        try {
-          // Parse the JSON object
-          const parsed = JSON.parse(jsonStr);
-
-          // Check if it has answer/url fields
-          if (
-            parsed &&
-            typeof parsed === "object" &&
-            (parsed.answer !== undefined || parsed.url !== undefined)
-          ) {
-            const imageUrl = parsed.url || parsed.img;
-            // Convert Google Drive URLs to thumbnail format for better reliability
-            const processedUrl = imageUrl
-              ? convertGoogleDriveUrl(imageUrl)
-              : undefined;
-
-            setParsedContent({
-              text: parsed.answer || parsed.description || "",
-              imageUrl: processedUrl,
-            });
-            setImageError(false); // Reset error state when URL changes
-            return;
-          }
-        } catch (e) {
-          // JSON parsing failed - might be due to literal \n characters in the string
-          // Try replacing literal \n with actual newlines
-          try {
-            // Replace literal backslash-n with actual newline
-            let cleanedJson = jsonStr
-              .replace(/\\n/g, "\n")
-              .replace(/\\t/g, "\t");
-
-            const parsed = JSON.parse(cleanedJson);
-            if (
-              parsed &&
-              typeof parsed === "object" &&
-              (parsed.answer !== undefined || parsed.url !== undefined)
-            ) {
-              const imageUrl = parsed.url || parsed.img;
-              // Convert Google Drive URLs to thumbnail format for better reliability
-              const processedUrl = imageUrl
-                ? convertGoogleDriveUrl(imageUrl)
-                : undefined;
-
-              setParsedContent({
-                text: parsed.answer || parsed.description || "",
-                imageUrl: processedUrl,
-              });
-              setImageError(false); // Reset error state when URL changes
-              return;
-            }
-          } catch (e2) {
-            // Still failed, fall through
-          }
-        }
-      }
-
-      // If content looks like JSON (starts with { or contains JSON-like structure), don't render raw
-      const looksLikeJSON =
-        contentToParse.includes("{") &&
-        contentToParse.includes("}") &&
-        (contentToParse.includes('"answer"') ||
-          contentToParse.includes('"url"') ||
-          contentToParse.includes('"description"') ||
-          contentToParse.includes('"img"'));
-
-      if (looksLikeJSON) {
-        // It's JSON-like but we couldn't parse it, don't show raw content
-        setParsedContent({ text: "", imageUrl: undefined });
-      } else {
-        // Regular text content
-        setParsedContent({ text: message.content, imageUrl: message.imageUrl });
-      }
+      setParsedContent({
+        text: message.content || "",
+        imageUrls: processedUrls,
+      });
     } else {
       setParsedContent({ text: message.content });
     }
-  }, [message.content, message.imageUrl, isUser]);
+  }, [message.content, message.imageUrls, isUser]);
 
-  // Reset image error when imageUrl changes
-  useEffect(() => {
-    setImageError(false);
-  }, [parsedContent.imageUrl]);
+  // Handle image errors
+  const handleImageError = (index: number) => {
+    setImageErrors((prev) => new Set(prev).add(index));
+  };
 
   return (
     <div
@@ -167,25 +75,32 @@ export const MessageBubble = ({ message }: MessageBubbleProps) => {
             : "bg-muted text-muted-foreground"
         }`}
       >
-        {/* Render image if URL is present */}
-        {!isUser && parsedContent.imageUrl && !imageError && (
-          <div
-            className="mb-2 sm:mb-3 relative w-full rounded-lg overflow-hidden"
-            style={{ minHeight: "200px", maxHeight: "500px" }}
-          >
-            <Image
-              src={parsedContent.imageUrl}
-              alt="Generated image"
-              fill
-              className="object-contain rounded-lg"
-              unoptimized
-              onError={() => {
-                // Set error state to hide image
-                setImageError(true);
-              }}
-            />
-          </div>
-        )}
+        {/* Render images sequentially if URLs are present */}
+        {!isUser &&
+          parsedContent.imageUrls &&
+          parsedContent.imageUrls.map((imageUrl, index) => {
+            if (imageErrors.has(index)) {
+              return null; // Skip images that failed to load
+            }
+            return (
+              <div
+                key={`${message.id}-image-${index}`}
+                className="mb-2 sm:mb-3 relative w-full rounded-lg overflow-hidden"
+                style={{ minHeight: "200px", maxHeight: "500px" }}
+              >
+                <Image
+                  src={imageUrl}
+                  alt={`Generated image ${index + 1}`}
+                  fill
+                  className="object-contain rounded-lg"
+                  unoptimized
+                  onError={() => {
+                    handleImageError(index);
+                  }}
+                />
+              </div>
+            );
+          })}
 
         {/* Render text content - only if we have text and it's not raw JSON */}
         {parsedContent.text && (
@@ -196,7 +111,7 @@ export const MessageBubble = ({ message }: MessageBubbleProps) => {
 
         {/* Show placeholder during loading */}
         {!parsedContent.text &&
-          !parsedContent.imageUrl &&
+          (!parsedContent.imageUrls || parsedContent.imageUrls.length === 0) &&
           isLoading &&
           !isUser && (
             <p className="text-sm sm:text-base whitespace-pre-wrap leading-relaxed min-h-[1.5rem]">

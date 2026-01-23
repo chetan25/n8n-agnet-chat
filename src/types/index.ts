@@ -22,7 +22,7 @@ export interface Message {
   role: "user" | "assistant";
   content: string;
   timestamp: Date;
-  imageUrl?: string; // Optional image URL for assistant messages
+  imageUrls?: string[]; // Array of image URLs for assistant messages (from url keys in stream)
 }
 
 export interface ChatState {
@@ -34,6 +34,8 @@ export interface ChatState {
 export interface ChatRequest {
   message: string;
   secretKey: string;
+  sessionId?: string; // Optional session ID for memory management
+  memory?: Array<{ role: "user" | "assistant"; content: string }>; // Conversation history for memory
 }
 
 export interface ChatResponse {

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { AuthState, LoginCredentials, AuthResponse } from '@/types';
-import { getSecretKey, setSecretKey, removeSecretKey } from '@/lib/storage';
-import { authApi } from '@/lib/api';
+import { getSecretKey, setSecretKey, removeSecretKey, removeSessionId } from '@/lib/storage';
+import { authApi, normalizeErrorMessage } from '@/lib/api';
 
 interface AuthStore extends AuthState {
   login: (credentials: LoginCredentials) => Promise<boolean>;
@@ -32,12 +32,17 @@ export const useAuthStore = create<AuthStore>((set) => ({
       } else {
         set({
           isLoading: false,
-          error: response.error || 'Authentication failed',
+          error: response.error
+            ? normalizeErrorMessage(response.error)
+            : 'Authentication failed',
         });
         return false;
       }
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'An unexpected error occurred';
+      const errorMessage =
+        error instanceof Error
+          ? normalizeErrorMessage(error.message)
+          : 'An unexpected error occurred';
       set({
         isLoading: false,
         error: errorMessage,
@@ -48,6 +53,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
 
   logout: () => {
     removeSecretKey();
+    removeSessionId(); // Clear session ID on logout to start fresh on next login
     set({
       isAuthenticated: false,
       secretKey: null,

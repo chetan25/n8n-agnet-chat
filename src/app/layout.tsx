@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
+import { UpdateToast } from "@/components/UpdateToast";
 
 export const metadata: Metadata = {
   title: "Illuresight",
@@ -43,7 +44,10 @@ export default function RootLayout({
         <link rel="apple-touch-icon" href="/apple-touch-icon.svg" />
       </head>
       <body>
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          {children}
+          <UpdateToast />
+        </ThemeProvider>
       </body>
     </html>
   );

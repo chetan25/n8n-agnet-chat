@@ -6,7 +6,7 @@ const N8N_WEBHOOK_URL = process.env.N8N_WEBHOOK_URL || "";
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { message, secretKey }: ChatRequest = body;
+    const { message, secretKey, sessionId, memory }: ChatRequest = body;
 
     if (!message || !secretKey) {
       return new Response(
@@ -38,6 +38,8 @@ export async function POST(request: NextRequest) {
     try {
       const payload = {
         input: message,
+        sessionId: sessionId || secretKey, // Use sessionId if provided, fallback to secretKey
+        memory: memory || [], // Include conversation history for memory management
       };
 
       const n8nResponse = await fetch(N8N_WEBHOOK_URL, {
@@ -52,22 +54,12 @@ export async function POST(request: NextRequest) {
         body: JSON.stringify(payload),
       });
 
-      // Handle 403 specifically with detailed debugging
+      // Handle 403 specifically with detailed error details
       if (n8nResponse.status === 403) {
         const errorText = await n8nResponse.text();
         const responseHeaders = Object.fromEntries(
           n8nResponse.headers.entries()
         );
-
-        console.error("N8N 403 Forbidden - Full Details:", {
-          url: N8N_WEBHOOK_URL,
-          method: "POST",
-          status: n8nResponse.status,
-          statusText: n8nResponse.statusText,
-          responseHeaders,
-          responseBody: errorText,
-          payload,
-        });
 
         let errorMessage = `N8N webhook returned 403 Forbidden.\n\n`;
         errorMessage += `Possible causes:\n`;
@@ -119,6 +111,7 @@ export async function POST(request: NextRequest) {
           async start(controller) {
             let buffer = "";
             let finalOutput = "";
+            const accumulatedUrls: string[] = [];
             let chunkCount = 0;
 
             try {
@@ -127,11 +120,16 @@ export async function POST(request: NextRequest) {
 
                 if (done) {
                   // Send final message with done flag
+                  // Include both content and message fields for consistency
                   controller.enqueue(
                     encoder.encode(
                       `data: ${JSON.stringify({
                         content: finalOutput,
                         message: finalOutput,
+                        urls:
+                          accumulatedUrls.length > 0
+                            ? accumulatedUrls
+                            : undefined,
                         done: true,
                         success: true,
                       })}\n\n`
@@ -154,41 +152,62 @@ export async function POST(request: NextRequest) {
                     try {
                       const data = JSON.parse(jsonStr);
 
-                      // Extract content field from streaming data (primary field)
+                      // Extract content and url fields from streaming data
+                      // Use content for streaming text, url for images
                       let chunkContent = "";
+                      let urlToAdd: string | null = null;
+
                       if (data.content !== undefined) {
+                        // Prioritize content field for streaming chunks
                         chunkContent =
                           typeof data.content === "string"
                             ? data.content
                             : JSON.stringify(data.content);
-                        console.log("📤 Content:", chunkContent);
                         // Accumulate content (append for streaming)
                         finalOutput += chunkContent;
-                        // Stream this chunk to frontend immediately
-                        controller.enqueue(
-                          encoder.encode(
-                            `data: ${JSON.stringify({
-                              content: chunkContent,
-                              done: false,
-                            })}\n\n`
-                          )
-                        );
-                      } else if (data.output || data.response || data.message) {
+                      } else if (data.message !== undefined) {
+                        // Use message field if content is not present
+                        chunkContent =
+                          typeof data.message === "string"
+                            ? data.message
+                            : JSON.stringify(data.message);
+                        finalOutput += chunkContent;
+                      } else if (data.output || data.response) {
                         // Fallback to other fields
-                        const extracted =
-                          data.output || data.response || data.message;
-                        console.log("📤 Content:", extracted);
+                        const extracted = data.output || data.response;
                         finalOutput += extracted;
+                        chunkContent = extracted;
+                      }
+
+                      // Extract url key for images
+                      if (
+                        data.url !== undefined &&
+                        data.url !== null &&
+                        data.url !== ""
+                      ) {
+                        const urlValue =
+                          typeof data.url === "string"
+                            ? data.url
+                            : String(data.url);
+                        if (!accumulatedUrls.includes(urlValue)) {
+                          accumulatedUrls.push(urlValue);
+                          urlToAdd = urlValue;
+                        }
+                      }
+
+                      // Stream chunk with content and URLs if we have content or a new URL
+                      if (chunkContent || urlToAdd) {
                         controller.enqueue(
                           encoder.encode(
                             `data: ${JSON.stringify({
-                              content: extracted,
+                              content: chunkContent || "",
+                              message: data.message || chunkContent || "",
+                              url: urlToAdd || undefined,
                               done: false,
                             })}\n\n`
                           )
                         );
                       } else if (typeof data === "string") {
-                        console.log("📤 Content:", data);
                         finalOutput += data;
                         controller.enqueue(
                           encoder.encode(
@@ -204,7 +223,6 @@ export async function POST(request: NextRequest) {
                           typeof data.data === "string"
                             ? data.data
                             : JSON.stringify(data.data);
-                        console.log("📤 Content:", nestedData);
                         finalOutput += nestedData;
                         controller.enqueue(
                           encoder.encode(
@@ -216,7 +234,6 @@ export async function POST(request: NextRequest) {
                         );
                       } else {
                         const fullData = JSON.stringify(data);
-                        console.log("📤 Content:", fullData);
                         finalOutput += fullData;
                         controller.enqueue(
                           encoder.encode(
@@ -231,7 +248,6 @@ export async function POST(request: NextRequest) {
                       // If not JSON, treat as plain text
                       const text = line.replace(/^data: /, "");
                       if (text.trim()) {
-                        console.log("📤 Content:", text);
                         finalOutput += text;
                         controller.enqueue(
                           encoder.encode(
@@ -311,7 +327,6 @@ export async function POST(request: NextRequest) {
 
                     // Only stream if we have actual content (not just metadata)
                     if (contentToStream) {
-                      console.log("📤 Content:", contentToStream);
                       finalOutput += contentToStream;
                       controller.enqueue(
                         encoder.encode(
@@ -326,7 +341,6 @@ export async function POST(request: NextRequest) {
                 }
               }
             } catch (error) {
-              console.error("❌ Streaming error:", error);
               controller.error(error);
             }
           },
@@ -348,8 +362,7 @@ export async function POST(request: NextRequest) {
         if (contentType.includes("application/json")) {
           try {
             n8nData = JSON.parse(textData);
-          } catch (parseError) {
-            console.error("JSON parse error:", parseError);
+          } catch {
             const jsonMatch = textData.match(/\{[\s\S]*\}/);
             if (jsonMatch) {
               try {
@@ -370,41 +383,50 @@ export async function POST(request: NextRequest) {
         }
 
         // Extract the response message from N8N
+        // Handle both content and message fields when present
         let responseMessage = "";
+        let responseContent = "";
 
         if (typeof n8nData === "string") {
           responseMessage = n8nData;
-          console.log("📤 Content:", responseMessage);
-        } else if (n8nData?.content) {
+          responseContent = n8nData;
+        } else if (n8nData?.content !== undefined) {
           // Prioritize content field
-          responseMessage =
+          responseContent =
             typeof n8nData.content === "string"
               ? n8nData.content
               : JSON.stringify(n8nData.content);
-          console.log("📤 Content:", responseMessage);
-        } else if (n8nData?.output || n8nData?.response || n8nData?.message) {
+          // Use content for message, or fallback to message field if present
+          responseMessage = responseContent;
+        } else if (n8nData?.message !== undefined) {
+          // Use message field if content is not present
           responseMessage =
-            n8nData.output || n8nData.response || n8nData.message;
-          console.log("📤 Content:", responseMessage);
+            typeof n8nData.message === "string"
+              ? n8nData.message
+              : JSON.stringify(n8nData.message);
+          responseContent = responseMessage;
+        } else if (n8nData?.output || n8nData?.response) {
+          responseMessage = n8nData.output || n8nData.response;
+          responseContent = responseMessage;
         } else if (Array.isArray(n8nData) && n8nData.length > 0) {
           const firstItem = n8nData[0];
-          responseMessage =
+          responseContent =
             firstItem?.content ||
             firstItem?.output ||
             firstItem?.response ||
             firstItem?.message ||
             JSON.stringify(firstItem);
-          console.log("📤 Content:", responseMessage);
+          responseMessage = responseContent;
         } else {
           responseMessage = JSON.stringify(n8nData, null, 2);
-          console.log("📤 Content:", responseMessage);
+          responseContent = responseMessage;
         }
 
         return new Response(
           JSON.stringify({
             success: true,
             message: responseMessage,
-            content: responseMessage, // Also include content field for consistency
+            content: responseContent, // Include both fields for consistency
             done: true,
           }),
           {
@@ -413,7 +435,6 @@ export async function POST(request: NextRequest) {
         );
       }
     } catch (n8nError) {
-      console.error("N8N webhook error:", n8nError);
       return new Response(
         JSON.stringify({
           success: false,
@@ -428,8 +449,7 @@ export async function POST(request: NextRequest) {
         }
       );
     }
-  } catch (error) {
-    console.error("Chat API error:", error);
+  } catch {
     return new Response(
       JSON.stringify({
         success: false,

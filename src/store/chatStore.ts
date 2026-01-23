@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { ChatState, Message, ChatRequest } from "@/types";
-import { chatApi } from "@/lib/api";
+import { chatApi, normalizeErrorMessage } from "@/lib/api";
+import { getSessionId, removeSessionId } from "@/lib/storage";
 
 interface ChatStore extends ChatState {
   sendMessage: (message: string, secretKey: string) => Promise<void>;
@@ -49,16 +50,33 @@ export const useChatStore = create<ChatStore>((set, get) => ({
 
     try {
       let accumulatedContent = "";
+      let accumulatedUrls: string[] = [];
+
+      // Get or generate session ID for memory management
+      const sessionId = getSessionId();
+
+      // Format conversation history as memory array
+      // Include: all completed messages + current user message
+      // Exclude: placeholder assistant message (incomplete/empty)
+      const currentState = get();
+      const memory = currentState.messages
+        .filter(
+          (msg) =>
+            msg.id !== assistantMessageId && // Exclude placeholder assistant message
+            msg.content.trim().length > 0 // Only include messages with actual content
+        )
+        .map((msg) => ({
+          role: msg.role,
+          content: msg.content,
+        }));
 
       const response = await chatApi.sendMessage(
-        { message, secretKey },
-        (chunk: string) => {
+        { message, secretKey, sessionId, memory },
+        (data: { content: string; urls: string[] }) => {
           // Update message as chunks arrive (for streaming)
-          accumulatedContent = chunk;
-
-          if (!chunk || chunk.length === 0) {
-            return;
-          }
+          // data.content should already be the parsed final answer from API client
+          accumulatedContent = data.content;
+          accumulatedUrls = data.urls;
 
           // Use functional update to ensure we get the latest state
           set((state) => {
@@ -70,7 +88,8 @@ export const useChatStore = create<ChatStore>((set, get) => ({
               const newAssistantMessage: Message = {
                 id: assistantMessageId,
                 role: "assistant",
-                content: chunk,
+                content: data.content, // Already parsed final answer
+                imageUrls: data.urls.length > 0 ? data.urls : undefined,
                 timestamp: new Date(),
               };
               return {
@@ -84,7 +103,8 @@ export const useChatStore = create<ChatStore>((set, get) => ({
                 return {
                   id: msg.id,
                   role: msg.role,
-                  content: chunk,
+                  content: data.content, // Already parsed final answer
+                  imageUrls: data.urls.length > 0 ? data.urls : undefined,
                   timestamp: new Date(),
                 };
               }
@@ -92,6 +112,7 @@ export const useChatStore = create<ChatStore>((set, get) => ({
                 id: msg.id,
                 role: msg.role,
                 content: msg.content,
+                imageUrls: msg.imageUrls,
                 timestamp: new Date(msg.timestamp),
               };
             });
@@ -102,8 +123,10 @@ export const useChatStore = create<ChatStore>((set, get) => ({
       );
 
       if (response.success) {
-        // Update final message content (use message field or keep accumulated content)
+        // Update final message content and URLs
+        // response.message should already be the parsed final answer from API client
         const finalContent = response.message || accumulatedContent || "";
+        const finalUrls = response.urls || accumulatedUrls;
 
         set((state) => {
           const updatedMessages = state.messages.map((msg) => {
@@ -112,6 +135,7 @@ export const useChatStore = create<ChatStore>((set, get) => ({
                 id: msg.id,
                 role: msg.role,
                 content: finalContent,
+                imageUrls: finalUrls && finalUrls.length > 0 ? finalUrls : undefined,
                 timestamp: new Date(msg.timestamp),
               };
             }
@@ -119,10 +143,13 @@ export const useChatStore = create<ChatStore>((set, get) => ({
               id: msg.id,
               role: msg.role,
               content: msg.content,
+              imageUrls: msg.imageUrls,
               timestamp: new Date(msg.timestamp),
             };
           });
 
+          // Memory is now updated: includes user message + completed assistant response
+          // This will be included in the next request automatically since it's built from messages array
           return {
             messages: updatedMessages,
             isLoading: false,
@@ -135,7 +162,9 @@ export const useChatStore = create<ChatStore>((set, get) => ({
             (msg) => msg.id !== assistantMessageId
           ),
           isLoading: false,
-          error: response.error || "Failed to get response",
+          error: response.error
+            ? normalizeErrorMessage(response.error)
+            : "Failed to get response",
         }));
       }
     } catch (error) {
@@ -145,7 +174,7 @@ export const useChatStore = create<ChatStore>((set, get) => ({
         isLoading: false,
         error:
           error instanceof Error
-            ? error.message
+            ? normalizeErrorMessage(error.message)
             : "An unexpected error occurred",
       }));
     }
@@ -173,6 +202,7 @@ export const useChatStore = create<ChatStore>((set, get) => ({
   },
 
   clearMessages: () => {
+    removeSessionId(); // Clear session ID when starting a new conversation
     set({ messages: [], error: null });
   },
 

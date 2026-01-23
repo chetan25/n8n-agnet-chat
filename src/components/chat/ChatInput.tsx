@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, FormEvent, KeyboardEvent } from "react";
+import { useState, FormEvent, KeyboardEvent, useRef, useEffect } from "react";
 
 interface ChatInputProps {
   onSendMessage: (message: string) => void;
@@ -14,6 +14,15 @@ export const ChatInput = ({
   disabled = false,
 }: ChatInputProps) => {
   const [message, setMessage] = useState("");
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // Reset textarea height when message is cleared
+  useEffect(() => {
+    if (message === "" && textareaRef.current) {
+      textareaRef.current.style.height = "auto";
+      textareaRef.current.style.height = "44px"; // Reset to minHeight
+    }
+  }, [message]);
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -40,6 +49,7 @@ export const ChatInput = ({
     >
       <div className="flex gap-2 sm:gap-3 sm:gap-4">
         <textarea
+          ref={textareaRef}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           onKeyDown={handleKeyDown}
@@ -50,6 +60,7 @@ export const ChatInput = ({
           style={{
             minHeight: "44px",
             maxHeight: "120px",
+            height: "44px",
           }}
           onInput={(e) => {
             const target = e.target as HTMLTextAreaElement;
